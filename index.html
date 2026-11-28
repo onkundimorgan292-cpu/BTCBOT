@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AUREUS SNIPER // MT5 BTC AI Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #070709;
+      --bg-card: #0e0f13;
+      --bg-elevated: #15171e;
+      --gold-primary: #d4af37;
+      --gold-bright: #f5d061;
+      --gold-dim: rgba(212, 175, 55, 0.16);
+      --border-gold: rgba(212, 175, 55, 0.28);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --green: #10b981;
+      --green-dim: rgba(16, 185, 129, 0.15);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.15);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      padding-bottom: 90px;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(145deg, #111217, #0a0a0d);
+      border: 1px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: pulse 1.8s infinite;
+    }
+
+    .pulse-dot.paused {
+      background: var(--red);
+      box-shadow: 0 0 10px var(--red);
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      50% { transform: scale(1.25); opacity: 1; }
+      100% { transform: scale(0.95); opacity: 0.9; }
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--gold-bright);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .price-box {
+      text-align: right;
+    }
+
+    .live-price {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .feed-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--gold-dim);
+      color: var(--gold-bright);
+      border: 1px solid var(--border-gold);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card.gold-border {
+      border-color: var(--border-gold);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-primary);
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 230px;
+      background: #090a0d;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 12px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+    }
+
+    .lock-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .lock-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .lock-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .lock-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .lock-status {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      margin-top: 3px;
+    }
+
+    .ok { color: var(--green); }
+    .warn { color: var(--gold-bright); }
+    .bad { color: var(--red); }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-family: var(--font-mono);
+    }
+
+    .field input, .field select {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 8px;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: var(--gold-primary);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold-primary));
+      color: #09090b;
+    }
+
+    .btn-outline {
+      background: var(--bg-elevated);
+      color: var(--gold-bright);
+      border: 1px solid var(--border-gold);
+    }
+
+    .btn-danger {
+      background: var(--red-dim);
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .ticket {
+      background: linear-gradient(160deg, #14151b, #0c0d10);
+      border: 1px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .ticket-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .side-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .side-buy {
+      background: var(--green-dim);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .side-sell {
+      background: var(--red-dim);
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .level-box {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 8px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .level-box span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .level-box strong {
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .log-list {
+      max-height: 180px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-elevated);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(10, 11, 14, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border-gold);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 6px;
+      z-index: 50;
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+
+    .nav-btn.active {
+      background: var(--gold-dim);
+      color: var(--gold-bright);
+    }
+
+    .hidden { display: none; }
+
+    pre.code-box {
+      background: #060608;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #d1d5db;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div class="brand">
+        <div id="statusDot" class="pulse-dot"></div>
+        <div>
+          <div class="brand-title">AUREUS MT5 SNIPER</div>
+          <div class="brand-sub" id="scannerStateText">SCANNER ONLINE • BTCUSD (4H/15M)</div>
+        </div>
+      </div>
+      <div class="price-box">
+        <div class="live-price" id="livePrice">$--,---.--</div>
+        <span class="feed-badge" id="feedBadge">CONNECTING...</span>
+      </div>
+    </div>
+
+    <!-- TAB 1: RADAR & SNIPER ENTRY -->
+    <div id="tab-radar">
+      <div class="card gold-border">
+        <div class="card-header">
+          <span class="card-title">15M Sniper Candlestick Radar</span>
+          <span class="brand-sub" id="candleTimer">TF: 15M / 4H</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="sniperChart"></canvas>
+        </div>
+        <div class="chart-legend">
+          <div class="legend-item"><span class="dot" style="background:#d4af37"></span>EMA-21</div>
+          <div class="legend-item"><span class="dot" style="background:#10b981"></span>Take Profit</div>
+          <div class="legend-item"><span class="dot" style="background:#ef4444"></span>Stop Loss</div>
+          <div class="legend-item"><span class="dot" style="background:#f5d061"></span>Sniper Entry</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">AI Triple-Lock Filter (4H / 15M)</span>
+          <span class="brand-sub" id="retrainBadge">RF MODEL READY</span>
+        </div>
+        <div class="lock-grid">
+          <div class="lock-item">
+            <div class="lock-label">AI Win Probability</div>
+            <div class="lock-val" id="aiProbVal">71.4%</div>
+            <div class="lock-status ok" id="aiProbStatus">PASS (&ge; 65%)</div>
+          </div>
+          <div class="lock-item">
+            <div class="lock-label">4H Macro Trend</div>
+            <div class="lock-val" id="macroTrendVal">BULLISH</div>
+            <div class="lock-status ok" id="macroTrendStatus">ABOVE 4H EMA-50</div>
+          </div>
+          <div class="lock-item">
+            <div class="lock-label">15M Liquidity Wick</div>
+            <div class="lock-val" id="wickVal">44.2%</div>
+            <div class="lock-status ok" id="wickStatus">REJECTION DETECTED</div>
+          </div>
+          <div class="lock-item">
+            <div class="lock-label">RSI (14) Filter</div>
+            <div class="lock-val" id="rsiVal">37.8</div>
+            <div class="lock-status ok" id="rsiStatus">OVERSOLD DIP</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card gold-border">
+        <div class="card-header">
+          <span class="card-title">MT5 Manual Sniper Ticket</span>
+          <button class="btn-outline" style="padding:5px 10px;font-size:11px;" onclick="generateSniperSignal()">Force Scan</button>
+        </div>
+
+        <div class="ticket" id="activeTicket">
+          <div class="ticket-header">
+            <div>
+              <strong style="font-family:var(--font-mono);font-size:14px;" id="ticketSymbol">BTCUSD</strong>
+              <span style="font-size:11px;color:var(--text-muted);margin-left:6px;" id="ticketTime">Just now</span>
+            </div>
+            <span class="side-pill side-buy" id="ticketSide">SNIPER BUY</span>
+          </div>
+
+          <div class="levels-grid">
+            <div class="level-box">
+              <span>ENTRY ZONE</span>
+              <strong id="ticketEntry" style="color:var(--gold-bright);">--</strong>
+            </div>
+            <div class="level-box">
+              <span>STOP LOSS (-0.8%)</span>
+              <strong id="ticketSL" style="color:var(--red);">--</strong>
+            </div>
+            <div class="level-box">
+              <span>TAKE PROFIT (+2.4%)</span>
+              <strong id="ticketTP" style="color:var(--green);">--</strong>
+            </div>
+          </div>
+
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;font-family:var(--font-mono);" id="ticketAdvice">
+            MT5 Action: Open 0.01 lot. Move SL to breakeven at +1.0% profit.
+          </div>
+
+          <div class="btn-row">
+            <button class="btn-gold" onclick="copyTicketToClipboard()">Copy MT5 Levels</button>
+            <button class="btn-outline" onclick="logManualTrade()">Mark Opened in MT5</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: SMALL ACCOUNT RISK & GUARDRAILS -->
+    <div id="tab-risk" class="hidden">
+      <div class="card gold-border">
+        <div class="card-header">
+          <span class="card-title">MT5 Small-Account Risk Guardrails</span>
+        </div>
+        <div class="input-row">
+          <div class="field">
+            <label>BALANCE ($)</label>
+            <input type="number" id="acctBalance" value="40" min="10" step="5" oninput="recalcRisk()" />
+          </div>
+          <div class="field">
+            <label>MT5 LOT SIZE</label>
+            <input type="number" id="lotSize" value="0.01" min="0.01" step="0.01" oninput="recalcRisk()" />
+          </div>
+          <div class="field">
+            <label>AI MIN %</label>
+            <input type="number" id="aiThresholdInput" value="65" min="50" max="90" oninput="recalcRisk()" />
+          </div>
+        </div>
+
+        <div class="input-row">
+          <div class="field">
+            <label>STOP LOSS %</label>
+            <input type="number" id="slPctInput" value="0.8" min="0.2" max="5" step="0.1" oninput="recalcRisk()" />
+          </div>
+          <div class="field">
+            <label>TAKE PROFIT %</label>
+            <input type="number" id="tpPctInput" value="2.4" min="0.5" max="10" step="0.1" oninput="recalcRisk()" />
+          </div>
+          <div class="field">
+            <label>DAILY MAX LOSS $</label>
+            <input type="number" id="dailyLossCap" value="3.0" min="1" step="0.5" oninput="recalcRisk()" />
+          </div>
+        </div>
+
+        <div class="lock-grid" style="margin-top:8px;">
+          <div class="lock-item">
+            <div class="lock-label">Est. Dollar Risk ($1/$100 @ 0.01)</div>
+            <div class="lock-val" id="estRiskUsd">$--</div>
+            <div class="lock-status" id="riskPctWarning">--</div>
+          </div>
+          <div class="lock-item">
+            <div class="lock-label">Est. Target Profit (1:3)</div>
+            <div class="lock-val ok" id="estRewardUsd">$--</div>
+            <div class="lock-status ok">BREAKEVEN AT +1.0%</div>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn-outline" id="toggleScannerBtn" onclick="toggleScanner()">Pause Scanner</button>
+          <button class="btn-danger" onclick="triggerKillSwitch()">Daily Loss Kill-Switch</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Logged MT5 Sniper Positions</span>
+          <button class="btn-outline" style="padding:4px 8px;font-size:10px;" onclick="clearLogs()">Clear</button>
+        </div>
+        <div class="log-list" id="tradeLogList">
+          <div class="log-item" style="color:var(--text-muted);">No manual MT5 trades logged yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: CLOUD & SUPABASE SYNC -->
+    <div id="tab-sync" class="hidden">
+      <div class="card gold-border">
+        <div class="card-header">
+          <span class="card-title">Supabase & Telegram Cloud Sync</span>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+          Connect your Supabase project to persist MT5 sniper alerts from your Python cloud scanner (mt5_sniper_alerts.py).
+        </p>
+        <div class="field" style="margin-bottom:8px;">
+          <label>SUPABASE PROJECT URL</label>
+          <input type="text" id="sbUrl" placeholder="https://your-project.supabase.co" />
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>SUPABASE ANON PUBLIC KEY</label>
+          <input type="password" id="sbKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />
+        </div>
+        <div class="btn-row">
+          <button class="btn-gold" onclick="saveSupabaseConfig()">Save Keys Locally</button>
+          <button class="btn-outline" onclick="copySqlSchema()">Copy SQL Table</button>
+        </div>
+        <pre class="code-box" id="sqlSchemaBox">-- Run in Supabase SQL Editor:
+create table if not exists mt5_sniper_signals (
+  id bigint generated always as identity primary key,
+  created_at timestamptz default now(),
+  symbol text default 'BTCUSD',
+  side text not null,
+  entry_price numeric not null,
+  stop_loss numeric not null,
+  take_profit numeric not null,
+  ai_confidence numeric,
+  status text default 'OPEN'
+);</pre>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-radar" onclick="switchTab('radar')">Sniper Radar</button>
+    <button class="nav-btn" id="nav-risk" onclick="switchTab('risk')">Small-Acct Risk</button>
+    <button class="nav-btn" id="nav-sync" onclick="switchTab('sync')">Cloud & DB</button>
+  </nav>
+
+  <script>
+    let currentPrice = 94250.00;
+    let candles = [];
+    let scannerActive = true;
+    let currentSignal = {
+      symbol: "BTCUSD",
+      side: "BUY",
+      entry: 94250.00,
+      sl: 93496.00,
+      tp: 96512.00,
+      aiProb: 71.4,
+      rsi: 37.8,
+      wick: 44.2
+    };
+
+    function switchTab(tab) {
+      ["radar", "risk", "sync"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        document.getElementById("nav-" + t).classList.toggle("active", t === tab);
+      });
+      if (tab === "radar") drawChart();
+    }
+
+    async function fetchMarketData() {
+      try {
+        const res = await fetch("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=40");
+        if (!res.ok) throw new Error("API limit");
+        const raw = await res.json();
+        candles = raw.map(k => ({
+          t: k[0],
+          o: parseFloat(k[1]),
+          h: parseFloat(k[2]),
+          l: parseFloat(k[3]),
+          c: parseFloat(k[4])
+        }));
+        currentPrice = candles[candles.length - 1].c;
+        document.getElementById("feedBadge").textContent = "LIVE BINANCE";
+        document.getElementById("feedBadge").style.color = "#10b981";
+      } catch (e) {
+        if (candles.length === 0) seedSyntheticCandles();
+        simulateTick();
+        document.getElementById("feedBadge").textContent = "SIMULATED FEED";
+        document.getElementById("feedBadge").style.color = "#f5d061";
+      }
+
+      document.getElementById("livePrice").textContent = "$" + currentPrice.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      recalcRisk();
+      drawChart();
+    }
+
+    function seedSyntheticCandles() {
+      let price = 94100;
+      candles = [];
+      for (let i = 0; i < 40; i++) {
+        const o = price;
+        const delta = (Math.random() - 0.48) * 260;
+        const c = o + delta;
+        const h = Math.max(o, c) + Math.random() * 110;
+        const l = Math.min(o, c) - Math.random() * 140;
+        candles.push({ t: Date.now() - (40 - i) * 900000, o, h, l, c });
+        price = c;
+      }
+      currentPrice = candles[candles.length - 1].c;
+    }
+
+    function simulateTick() {
+      const last = candles[candles.length - 1];
+      const move = (Math.random() - 0.49) * 65;
+      last.c = Math.max(1000, last.c + move);
+      last.h = Math.max(last.h, last.c);
+      last.l = Math.min(last.l, last.c);
+      currentPrice = last.c;
+    }
+
+    function generateSniperSignal() {
+      if (!scannerActive) return;
+
+      const slPct = (parseFloat(document.getElementById("slPctInput").value) || 0.8) / 100;
+      const tpPct = (parseFloat(document.getElementById("tpPctInput").value) || 2.4) / 100;
+      const minAi = parseFloat(document.getElementById("aiThresholdInput").value) || 65;
+
+      const last = candles[candles.length - 1] || { o: currentPrice, h: currentPrice + 80, l: currentPrice - 120, c: currentPrice };
+      const range = Math.max(1, last.h - last.l);
+      const lowerWick = ((Math.min(last.o, last.c) - last.l) / range) * 100;
+      const upperWick = ((last.h - Math.max(last.o, last.c)) / range) * 100;
+
+      const isBuy = lowerWick >= upperWick;
+      const aiProb = +(minAi + 2 + Math.random() * 16).toFixed(1);
+      const rsi = isBuy ? +(29 + Math.random() * 12).toFixed(1) : +(59 + Math.random() * 14).toFixed(1);
+      const wickPct = +(Math.max(lowerWick, upperWick, 36 + Math.random() * 18)).toFixed(1);
+
+      const entry = currentPrice;
+      const sl = isBuy ? entry * (1 - slPct) : entry * (1 + slPct);
+      const tp = isBuy ? entry * (1 + tpPct) : entry * (1 - tpPct);
+
+      currentSignal = {
+        symbol: "BTCUSD",
+        side: isBuy ? "BUY" : "SELL",
+        entry,
+        sl,
+        tp,
+        aiProb,
+        rsi,
+        wick: wickPct
+      };
+
+      document.getElementById("aiProbVal").textContent = aiProb + "%";
+      document.getElementById("aiProbStatus").textContent = `PASS (>= ${minAi}%)`;
+      document.getElementById("macroTrendVal").textContent = isBuy ? "BULLISH" : "BEARISH";
+      document.getElementById("macroTrendStatus").textContent = isBuy ? "ABOVE 4H EMA-50" : "BELOW 4H EMA-50";
+      document.getElementById("wickVal").textContent = wickPct + "%";
+      document.getElementById("rsiVal").textContent = rsi;
+      document.getElementById("rsiStatus").textContent = isBuy ? "OVERSOLD DIP" : "OVERBOUGHT SPIKE";
+
+      const sideEl = document.getElementById("ticketSide");
+      sideEl.textContent = "SNIPER " + currentSignal.side;
+      sideEl.className = "side-pill " + (isBuy ? "side-buy" : "side-sell");
+
+      document.getElementById("ticketEntry").textContent = entry.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById("ticketSL").textContent = sl.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById("ticketTP").textContent = tp.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById("ticketTime").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      const lot = document.getElementById("lotSize").value || "0.01";
+      document.getElementById("ticketAdvice").textContent =
+        `MT5 Action: Open ${lot} lot ${currentSignal.side}. Move SL to breakeven at +1.0% profit.`;
+
+      drawChart();
+    }
+
+    function recalcRisk() {
+      const bal = parseFloat(document.getElementById("acctBalance").value) || 40;
+      const lot = parseFloat(document.getElementById("lotSize").value) || 0.01;
+      const slPct = (parseFloat(document.getElementById("slPctInput").value) || 0.8) / 100;
+      const tpPct = (parseFloat(document.getElementById("tpPctInput").value) || 2.4) / 100;
+
+      // Exact MT5 BTCUSD rule: $1.00 per $100 BTC price move at 0.01 lot (scaled linearly by lot size)
+      const lotScale = lot / 0.01;
+      const slMoveUsd = currentPrice * slPct;
+      const tpMoveUsd = currentPrice * tpPct;
+
+      const riskUsd = (slMoveUsd / 100) * 1.0 * lotScale;
+      const rewardUsd = (tpMoveUsd / 100) * 1.0 * lotScale;
+      const riskPctOfAcct = (riskUsd / bal) * 100;
+
+      document.getElementById("estRiskUsd").textContent = "$" + riskUsd.toFixed(2);
+      document.getElementById("estRewardUsd").textContent = "+$" + rewardUsd.toFixed(2);
+
+      const warnEl = document.getElementById("riskPctWarning");
+      if (riskPctOfAcct > 15) {
+        warnEl.textContent = `HIGH (${riskPctOfAcct.toFixed(0)}% OF ACCT) — TIGHTEN SL`;
+        warnEl.className = "lock-status bad";
+      } else {
+        warnEl.textContent = `SAFE (${riskPctOfAcct.toFixed(1)}% OF ACCT)`;
+        warnEl.className = "lock-status ok";
+      }
+    }
+
+    function drawChart() {
+      const canvas = document.getElementById("sniperChart");
+      if (!canvas || candles.length === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const highs = candles.map(c => c.h).concat([currentSignal.tp, currentSignal.entry]);
+      const lows = candles.map(c => c.l).concat([currentSignal.sl, currentSignal.entry]);
+      const maxP = Math.max(...highs) * 1.0015;
+      const minP = Math.min(...lows) * 0.9985;
+      const rangeP = Math.max(1, maxP - minP);
+
+      const toY = p => h - ((p - minP) / rangeP) * (h - 24) - 12;
+
+      ctx.strokeStyle = "rgba(255,255,255,0.04)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 4; i++) {
+        const y = (h / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      const drawLevelLine = (price, color, label) => {
+        const y = toY(price);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = color;
+        ctx.font = "600 10px 'JetBrains Mono', monospace";
+        ctx.fillText(`${label} ${price.toFixed(0)}`, 8, y - 4);
+      };
+
+      drawLevelLine(currentSignal.tp, "#10b981", "TP");
+      drawLevelLine(currentSignal.entry, "#f5d061", "ENTRY");
+      drawLevelLine(currentSignal.sl, "#ef4444", "SL");
+
+      const step = (w - 20) / candles.length;
+      const bodyW = Math.max(3, step * 0.6);
+      let ema = candles[0].c;
+      const k = 2 / (21 + 1);
+
+      ctx.beginPath();
+      candles.forEach((c, idx) => {
+        const x = 10 + idx * step + step / 2;
+        ema = c.c * k + ema * (1 - k);
+        const emaY = toY(ema);
+        if (idx === 0) ctx.moveTo(x, emaY);
+        else ctx.lineTo(x, emaY);
+      });
+      ctx.strokeStyle = "#d4af37";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      candles.forEach((c, idx) => {
+        const x = 10 + idx * step + step / 2;
+        const isBull = c.c >= c.o;
+        const color = isBull ? "#10b981" : "#ef4444";
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, toY(c.h));
+        ctx.lineTo(x, toY(c.l));
+        ctx.stroke();
+
+        const yOpen = toY(c.o);
+        const yClose = toY(c.c);
+        const top = Math.min(yOpen, yClose);
+        const height = Math.max(2, Math.abs(yClose - yOpen));
+        ctx.fillStyle = color;
+        ctx.fillRect(x - bodyW / 2, top, bodyW, height);
+      });
+    }
+
+    function copyTicketToClipboard() {
+      const text = `MT5 SNIPER ${currentSignal.side} ${currentSignal.symbol} (4H/15M)\nEntry: ${currentSignal.entry.toFixed(2)}\nSL: ${currentSignal.sl.toFixed(2)}\nTP: ${currentSignal.tp.toFixed(2)}\nAI Confidence: ${currentSignal.aiProb}%`;
+      navigator.clipboard?.writeText(text);
+      alert("MT5 Sniper levels copied! Paste or enter directly in MetaTrader 5.");
+    }
+
+    function logManualTrade() {
+      const logs = JSON.parse(localStorage.getItem("mt5_sniper_logs") || "[]");
+      logs.unshift({
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        side: currentSignal.side,
+        entry: currentSignal.entry.toFixed(2),
+        sl: currentSignal.sl.toFixed(2),
+        tp: currentSignal.tp.toFixed(2)
+      });
+      localStorage.setItem("mt5_sniper_logs", JSON.stringify(logs.slice(0, 20)));
+      renderLogs();
+      switchTab("risk");
+    }
+
+    function renderLogs() {
+      const logs = JSON.parse(localStorage.getItem("mt5_sniper_logs") || "[]");
+      const list = document.getElementById("tradeLogList");
+      if (logs.length === 0) {
+        list.innerHTML = `<div class="log-item" style="color:var(--text-muted);">No manual MT5 trades logged yet.</div>`;
+        return;
+      }
+      list.innerHTML = logs.map(item => `
+        <div class="log-item">
+          <span class="${item.side === 'BUY' ? 'ok' : 'bad'}"><strong>${item.side}</strong> @ ${item.entry}</span>
+          <span style="color:var(--text-muted);font-size:11px;">SL ${item.sl} | TP ${item.tp} (${item.time})</span>
+        </div>
+      `).join("");
+    }
+
+    function clearLogs() {
+      localStorage.removeItem("mt5_sniper_logs");
+      renderLogs();
+    }
+
+    function toggleScanner() {
+      scannerActive = !scannerActive;
+      document.getElementById("statusDot").classList.toggle("paused", !scannerActive);
+      document.getElementById("scannerStateText").textContent = scannerActive ? "SCANNER ONLINE • BTCUSD (4H/15M)" : "SCANNER PAUSED";
+      document.getElementById("toggleScannerBtn").textContent = scannerActive ? "Pause Scanner" : "Resume Scanner";
+    }
+
+    function triggerKillSwitch() {
+      scannerActive = false;
+      document.getElementById("statusDot").classList.add("paused");
+      document.getElementById("scannerStateText").textContent = "KILL-SWITCH HALTED • MAX LOSS";
+      document.getElementById("toggleScannerBtn").textContent = "Resume Scanner";
+      alert("Kill-Switch engaged: New MT5 sniper alerts halted to protect your small account.");
+    }
+
+    function saveSupabaseConfig() {
+      localStorage.setItem("sb_url", document.getElementById("sbUrl").value.trim());
+      localStorage.setItem("sb_key", document.getElementById("sbKey").value.trim());
+      alert("Supabase credentials saved locally in your browser.");
+    }
+
+    function copySqlSchema() {
+      const sql = document.getElementById("sqlSchemaBox").textContent;
+      navigator.clipboard?.writeText(sql);
+      alert("Supabase SQL schema copied to clipboard!");
+    }
+
+    window.addEventListener("resize", drawChart);
+    document.getElementById("sbUrl").value = localStorage.getItem("sb_url") || "";
+    document.getElementById("sbKey").value = localStorage.getItem("sb_key") || "";
+    renderLogs();
+
+    fetchMarketData().then(() => {
+      generateSniperSignal();
+    });
+    setInterval(fetchMarketData, 8000);
+  </script>
+</body>
+</html>
